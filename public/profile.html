@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль — Трекер привычек</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:#f6f8fa; --surface:#ffffff; --border:#d0d7de;
+            --text:#1f2328; --muted:#57606a;
+            --accent:#1a7f37; --accent-h:#116329;
+        }
+        body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; line-height:1.5; }
+
+        /* Header */
+        .header { background:var(--surface); border-bottom:1px solid var(--border); padding:12px 22px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:20; }
+        .back-btn { background:none; border:1px solid var(--border); border-radius:6px; padding:6px 12px; cursor:pointer; font:500 13px/1 inherit; color:var(--muted); display:flex; align-items:center; gap:5px; text-decoration:none; transition:background .1s,color .1s; }
+        .back-btn:hover { background:var(--bg); color:var(--text); }
+        .back-btn svg { width:14px; height:14px; }
+        .header-title { font-size:17px; font-weight:700; letter-spacing:-.3px; }
+
+        /* Page */
+        main { max-width:520px; margin:0 auto; padding:32px 20px; display:flex; flex-direction:column; gap:20px; }
+
+        /* Card */
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:24px; }
+        .card-title { font-size:15px; font-weight:700; margin-bottom:18px; }
+
+        /* Avatar */
+        .avatar-section { display:flex; flex-direction:column; align-items:center; gap:14px; }
+        .avatar-wrap { position:relative; cursor:pointer; }
+        .avatar-img {
+            width:96px; height:96px; border-radius:50%;
+            object-fit:cover; display:block;
+            border:3px solid var(--border);
+        }
+        .avatar-placeholder {
+            width:96px; height:96px; border-radius:50%;
+            background:var(--accent); color:#fff;
+            display:flex; align-items:center; justify-content:center;
+            font-size:36px; font-weight:700;
+            border:3px solid var(--border);
+            user-select:none;
+        }
+        .avatar-overlay {
+            position:absolute; inset:0; border-radius:50%;
+            background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center;
+            opacity:0; transition:opacity .15s;
+        }
+        .avatar-overlay svg { width:24px; height:24px; color:#fff; }
+        .avatar-wrap:hover .avatar-overlay { opacity:1; }
+        .avatar-hint { font-size:12px; color:var(--muted); }
+
+        /* Form */
+        .field { margin-bottom:14px; }
+        .field:last-child { margin-bottom:0; }
+        .field label { display:block; font-size:13px; font-weight:500; margin-bottom:6px; }
+        .field input {
+            width:100%; padding:8px 11px;
+            border:1px solid var(--border); border-radius:6px;
+            font:14px/1.4 inherit; color:var(--text); outline:none;
+            transition:border-color .1s,box-shadow .1s;
+        }
+        .field input:focus { border-color:#0969da; box-shadow:0 0 0 3px rgba(9,105,218,.15); }
+
+        /* Buttons */
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:8px 16px; border-radius:6px; border:1px solid; cursor:pointer; font:600 13px/1 inherit; transition:background .1s; width:100%; }
+        .btn-primary { background:var(--accent); border-color:rgba(0,0,0,.15); color:#fff; }
+        .btn-primary:hover { background:var(--accent-h); }
+        .btn-primary:disabled { opacity:.5; cursor:default; }
+        .btn-danger { background:#cf222e; border-color:rgba(0,0,0,.15); color:#fff; }
+        .btn-danger:hover { background:#a40e26; }
+        .btn-ghost { background:var(--surface); border-color:var(--border); color:var(--text); }
+        .btn-ghost:hover { background:var(--bg); }
+
+        /* Messages */
+        .msg { font-size:13px; padding:9px 12px; border-radius:6px; margin-top:12px; display:none; }
+        .msg.ok  { background:#dafbe5; color:#116329; border:1px solid #a7f3c4; display:block; }
+        .msg.err { background:#ffebe9; color:#cf222e; border:1px solid #ffcdd1; display:block; }
+
+        /* Divider */
+        .divider { border:none; border-top:1px solid var(--border); margin:4px 0; }
+
+        /* Logout section */
+        .logout-info { font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.5; }
+
+        @media (max-width:560px) {
+            main { padding:16px 12px; }
+            .card { padding:18px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <a class="back-btn" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Назад
+    </a>
+    <div class="header-title">Профиль</div>
+</header>
+
+<main>
+
+    <!-- Avatar + username display -->
+    <div class="card">
+        <div class="avatar-section">
+            <div class="avatar-wrap" id="avatar-wrap" title="Изменить фото">
+                <div class="avatar-placeholder" id="avatar-placeholder"></div>
+                <img class="avatar-img" id="avatar-img" src="" alt="Аватар" style="display:none">
+                <div class="avatar-overlay">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </div>
+            </div>
+            <div id="display-username" style="font-size:16px;font-weight:700;"></div>
+            <div class="avatar-hint">Нажмите на фото, чтобы изменить</div>
+        </div>
+        <input type="file" id="avatar-input" accept="image/*" style="display:none">
+    </div>
+
+    <!-- Change username -->
+    <div class="card">
+        <div class="card-title">Изменить имя пользователя</div>
+        <div class="field">
+            <label for="new-username">Новое имя</label>
+            <input type="text" id="new-username" maxlength="40" autocomplete="username">
+        </div>
+        <button class="btn btn-primary" id="save-username-btn">Сохранить имя</button>
+        <div class="msg" id="username-msg"></div>
+    </div>
+
+    <!-- Change password -->
+    <div class="card">
+        <div class="card-title">Изменить пароль</div>
+        <div class="field">
+            <label for="old-pass">Текущий пароль</label>
+            <input type="password" id="old-pass" autocomplete="current-password">
+        </div>
+        <div class="field">
+            <label for="new-pass">Новый пароль</label>
+            <input type="password" id="new-pass" autocomplete="new-password">
+        </div>
+        <div class="field">
+            <label for="confirm-pass">Подтверждение пароля</label>
+            <input type="password" id="confirm-pass" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary" id="save-pass-btn">Изменить пароль</button>
+        <div class="msg" id="pass-msg"></div>
+    </div>
+
+    <!-- Logout -->
+    <div class="card">
+        <div class="card-title">Выход из аккаунта</div>
+        <div class="logout-info">Вы выйдете из аккаунта на этом устройстве. Ваши данные и привычки останутся сохранены.</div>
+        <button class="btn btn-danger" id="logout-btn">Выйти из аккаунта</button>
+    </div>
+
+</main>
+
+<script>
+var TOKEN_KEY = 'ht-token';
+
+function getToken()   { return localStorage.getItem(TOKEN_KEY); }
+function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+function api(method, path, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    var token = getToken();
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch('/api' + path, {
+        method: method,
+        headers: headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined
+    }).then(function(res) {
+        return res.json().then(function(data) {
+            if (!res.ok) throw new Error(data.detail || data.error || 'Ошибка сервера');
+            return data;
+        });
+    });
+}
+
+function showMsg(id, text, isOk) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg ' + (isOk ? 'ok' : 'err');
+}
+
+/* ── Load profile ── */
+var currentUsername = '';
+
+function loadProfile() {
+    var token = getToken();
+    if (!token) { window.location.href = '/'; return; }
+
+    api('GET', '/auth/me').then(function(user) {
+        currentUsername = user.username;
+        document.getElementById('display-username').textContent = user.username;
+        document.getElementById('new-username').value = user.username;
+
+        var placeholder = document.getElementById('avatar-placeholder');
+        var img = document.getElementById('avatar-img');
+
+        placeholder.textContent = user.username[0].toUpperCase();
+
+        if (user.avatar) {
+            img.src = user.avatar;
+            img.style.display = 'block';
+            placeholder.style.display = 'none';
+        }
+    }).catch(function() {
+        window.location.href = '/';
+    });
+}
+
+/* ── Avatar upload ── */
+document.getElementById('avatar-wrap').addEventListener('click', function() {
+    document.getElementById('avatar-input').click();
+});
+
+document.getElementById('avatar-input').addEventListener('change', function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+        alert('Файл слишком большой. Максимум 3 МБ.');
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+        var base64 = ev.target.result;
+
+        /* Preview immediately */
+        var img = document.getElementById('avatar-img');
+        var placeholder = document.getElementById('avatar-placeholder');
+        img.src = base64;
+        img.style.display = 'block';
+        placeholder.style.display = 'none';
+
+        /* Save to server */
+        api('PUT', '/auth/profile', { avatar: base64 }).catch(function() {
+            alert('Не удалось сохранить аватар.');
+        });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+});
+
+/* ── Change username ── */
+document.getElementById('save-username-btn').addEventListener('click', function() {
+    var name = document.getElementById('new-username').value.trim();
+    if (!name) return;
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Сохраняем…';
+
+    api('PUT', '/auth/profile', { username: name }).then(function(user) {
+        currentUsername = user.username;
+        document.getElementById('display-username').textContent = user.username;
+        document.getElementById('avatar-placeholder').textContent = user.username[0].toUpperCase();
+        showMsg('username-msg', 'Имя успешно изменено', true);
+    }).catch(function(e) {
+        showMsg('username-msg', e.message, false);
+    }).finally(function() {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить имя';
+    });
+});
+
+/* ── Change password ── */
+document.getElementById('save-pass-btn').addEventListener('click', function() {
+    var oldPass  = document.getElementById('old-pass').value;
+    var newPass  = document.getElementById('new-pass').value;
+    var confPass = document.getElementById('confirm-pass').value;
+
+    if (!oldPass || !newPass || !confPass) {
+        showMsg('pass-msg', 'Заполните все поля', false);
+        return;
+    }
+    if (newPass !== confPass) {
+        showMsg('pass-msg', 'Новые пароли не совпадают', false);
+        return;
+    }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Сохраняем…';
+
+    api('PUT', '/auth/password', {
+        old_password:     oldPass,
+        new_password:     newPass,
+        confirm_password: confPass
+    }).then(function() {
+        showMsg('pass-msg', 'Пароль успешно изменён', true);
+        document.getElementById('old-pass').value  = '';
+        document.getElementById('new-pass').value  = '';
+        document.getElementById('confirm-pass').value = '';
+    }).catch(function(e) {
+        showMsg('pass-msg', e.message, false);
+    }).finally(function() {
+        btn.disabled = false;
+        btn.textContent = 'Изменить пароль';
+    });
+});
+
+/* ── Logout ── */
+document.getElementById('logout-btn').addEventListener('click', function() {
+    clearToken();
+    window.location.href = '/';
+});
+
+/* ── Init ── */
+loadProfile();
+</script>
+</body>
+</html>
